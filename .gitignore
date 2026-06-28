@@ -1,0 +1,5 @@
+# nothing to build — this is a static site
+.DS_Store
+node_modules/
+.vercel
+*.log

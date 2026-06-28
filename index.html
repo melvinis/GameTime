@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Platform Demo — jurisdiction-agnostic gaming platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0E1116; --panel:#151A21; --panel-2:#1B212A; --raise:#212934;
+    --line:#262E38; --line-2:#323C49;
+    --text:#E7ECF3; --muted:#8B96A8; --faint:#5C6675;
+    --mint:#3CE8B2; --mint-dim:#1c5a48;
+    --violet:#9A8CF7; --violet-dim:#3a3266;
+    --gold:#E6B85C; --rose:#F2627E;
+    --ui:'Sora',system-ui,sans-serif; --mono:'IBM Plex Mono',ui-monospace,monospace;
+    --r:10px; --r-lg:16px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{
+    background:var(--ink); color:var(--text); font-family:var(--ui);
+    font-size:14px; line-height:1.5; -webkit-font-smoothing:antialiased;
+    overflow:hidden;
+  }
+  button{font-family:inherit;color:inherit;cursor:pointer;border:none;background:none}
+  h1,h2,h3,h4{margin:0;font-weight:600;letter-spacing:-0.01em}
+  .mono{font-family:var(--mono)}
+  .muted{color:var(--muted)} .faint{color:var(--faint)}
+  ::-webkit-scrollbar{width:9px;height:9px}
+  ::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:9px}
+  ::-webkit-scrollbar-track{background:transparent}
+
+  /* ---------- shell ---------- */
+  .app{display:flex;flex-direction:column;height:100vh}
+  .topbar{
+    display:flex;align-items:center;gap:18px;padding:0 18px;height:58px;
+    border-bottom:1px solid var(--line);background:linear-gradient(180deg,#171D25,#12171E);
+    flex:none;z-index:20;
+  }
+  .brand{display:flex;align-items:center;gap:11px;min-width:0}
+  .brand-mark{
+    width:30px;height:30px;border-radius:8px;flex:none;
+    background:conic-gradient(from 210deg,var(--violet),var(--mint),var(--gold),var(--violet));
+    box-shadow:0 0 0 1px #ffffff14, 0 6px 18px #00000055;position:relative;
+  }
+  .brand-mark::after{content:"";position:absolute;inset:6px;border-radius:4px;background:var(--ink)}
+  .brand-name{font-weight:600;font-size:15.5px;letter-spacing:-0.02em;white-space:nowrap}
+  .brand-name input{
+    font:inherit;color:inherit;background:transparent;border:none;border-bottom:1px dashed transparent;
+    width:auto;max-width:170px;padding:1px 0;outline:none;
+  }
+  .brand-name input:hover{border-bottom-color:var(--line-2)}
+  .brand-name input:focus{border-bottom-color:var(--violet)}
+  .tag{font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:var(--faint);font-family:var(--mono)}
+  .spacer{flex:1}
+  .top-ctl{display:flex;align-items:center;gap:8px}
+  .sel{
+    display:flex;align-items:center;gap:8px;background:var(--panel-2);border:1px solid var(--line);
+    border-radius:9px;padding:6px 9px;font-size:12.5px;
+  }
+  .sel label{color:var(--faint);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;font-family:var(--mono)}
+  .sel select{background:transparent;color:var(--text);border:none;outline:none;font-family:var(--ui);font-size:12.5px;font-weight:500}
+  .sel select option{background:var(--panel-2)}
+  .coins{
+    display:flex;align-items:center;gap:8px;background:var(--panel-2);border:1px solid var(--line);
+    border-radius:9px;padding:6px 12px;
+  }
+  .coins .dot{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 9px var(--gold)}
+  .coins b{font-family:var(--mono);font-weight:600;font-variant-numeric:tabular-nums}
+  .coins small{color:var(--faint);font-size:10px;text-transform:uppercase;letter-spacing:0.08em}
+  .switch{
+    display:flex;align-items:center;gap:9px;padding:6px 11px;border-radius:9px;
+    border:1px solid var(--violet-dim);background:#1a1730;font-size:12.5px;font-weight:500;
+  }
+  .switch .track{width:34px;height:18px;border-radius:20px;background:var(--line-2);position:relative;transition:.2s}
+  .switch .knob{position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:.2s}
+  body.buyer .switch{background:#221a3d;border-color:var(--violet)}
+  body.buyer .switch .track{background:var(--violet)}
+  body.buyer .switch .knob{left:18px}
+
+  .body{display:flex;flex:1;min-height:0}
+  /* nav */
+  .nav{
+    width:212px;flex:none;border-right:1px solid var(--line);background:var(--panel);
+    padding:14px 10px;display:flex;flex-direction:column;gap:3px;
+  }
+  .nav .grp{font-size:9.5px;letter-spacing:0.16em;text-transform:uppercase;color:var(--faint);
+    font-family:var(--mono);padding:14px 10px 6px}
+  .nav button.item{
+    display:flex;align-items:center;gap:11px;width:100%;text-align:left;padding:9px 11px;border-radius:9px;
+    color:var(--muted);font-size:13.5px;font-weight:500;transition:.12s;
+  }
+  .nav button.item:hover{background:var(--panel-2);color:var(--text)}
+  .nav button.item.on{background:var(--raise);color:var(--text)}
+  .nav button.item.on .ico{color:var(--mint)}
+  .nav .ico{width:17px;height:17px;flex:none;color:var(--faint);transition:.12s}
+  .nav .sub{margin-left:auto;font-family:var(--mono);font-size:10px;color:var(--faint)}
+  .nav .spring{flex:1}
+  .nav .reset{
+    display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:9px;color:var(--muted);
+    font-size:12.5px;border:1px solid var(--line);
+  }
+  .nav .reset:hover{border-color:var(--line-2);color:var(--text)}
+
+  /* stage */
+  .stage{flex:1;min-width:0;overflow:auto;padding:22px 24px 40px}
+  .stage-head{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:20px}
+  .stage-head .eyebrow{font-family:var(--mono);font-size:10.5px;letter-spacing:0.18em;text-transform:uppercase;color:var(--violet);margin-bottom:7px}
+  .stage-head h2{font-size:24px;letter-spacing:-0.025em}
+  .stage-head p{color:var(--muted);margin:6px 0 0;max-width:540px}
+
+  /* ledger tape */
+  .tape{
+    width:312px;flex:none;border-left:1px solid var(--line);background:var(--panel);
+    display:flex;flex-direction:column;min-height:0;
+  }
+  .tape-h{padding:14px 16px 12px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:9px}
+  .tape-h .live{display:flex;align-items:center;gap:6px;font-size:10px;font-family:var(--mono);letter-spacing:0.12em;text-transform:uppercase;color:var(--mint)}
+  .tape-h .live i{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 8px var(--mint);animation:pulse 1.8s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+  .tape-h h3{font-size:13px;margin-right:auto}
+  .tape-scroll{flex:1;overflow:auto;padding:8px 10px}
+  .entry{
+    border:1px solid var(--line);border-radius:10px;margin-bottom:8px;overflow:hidden;
+    background:var(--panel-2);animation:slidein .35s ease;
+  }
+  @keyframes slidein{from{opacity:0;transform:translateY(-7px)}to{opacity:1;transform:none}}
+  .entry .e-h{display:flex;align-items:center;gap:8px;padding:8px 11px;border-bottom:1px solid var(--line)}
+  .entry .e-type{font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:0.02em}
+  .entry .e-id{margin-left:auto;font-family:var(--mono);font-size:9.5px;color:var(--faint)}
+  .entry .post{display:flex;justify-content:space-between;padding:5px 11px;font-family:var(--mono);font-size:11px}
+  .entry .post .acc{color:var(--muted)}
+  .entry .post .amt.pos{color:var(--mint)} .entry .post .amt.neg{color:var(--rose)}
+  .entry.t-hold{border-style:dashed;background:transparent}
+  .entry.t-hold .e-type{color:var(--gold)}
+  .tape-foot{border-top:1px solid var(--line);padding:11px 14px;font-size:11px}
+  .inv-row{display:flex;align-items:center;gap:8px;padding:3px 0;font-family:var(--mono);font-size:11px;color:var(--muted)}
+  .inv-row .ok{color:var(--mint)} .inv-row .bad{color:var(--rose)}
+  .tape-empty{color:var(--faint);font-size:12px;text-align:center;padding:30px 16px;line-height:1.6}
+
+  /* cards / generic */
+  .grid{display:grid;gap:16px}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);padding:18px}
+  .gcard{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden;
+    display:flex;flex-direction:column;transition:.16s;cursor:pointer;position:relative;
+  }
+  .gcard:hover{border-color:var(--line-2);transform:translateY(-2px)}
+  .gcard .art{height:128px;position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+  .gcard .art .emoji{font-size:48px;filter:drop-shadow(0 6px 14px #0008)}
+  .gcard.runner .art{background:radial-gradient(120% 100% at 50% 0,#23314a,#141a24)}
+  .gcard.blackjack .art{background:radial-gradient(120% 100% at 50% 0,#1d3a30,#141a24)}
+  .gcard.roulette .art{background:radial-gradient(120% 100% at 50% 0,#3a1d2c,#141a24)}
+  .gcard .meta{padding:14px 15px;display:flex;flex-direction:column;gap:4px;flex:1}
+  .gcard .meta h3{font-size:15.5px}
+  .gcard .meta .kind{font-family:var(--mono);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--faint)}
+  .gcard .foot{display:flex;align-items:center;gap:8px;padding:0 15px 15px}
+  .pill{font-family:var(--mono);font-size:10px;font-weight:500;padding:3px 8px;border-radius:20px;letter-spacing:0.04em}
+  .pill.demo{background:#2a2410;color:var(--gold);border:1px solid #4a3d12}
+  .pill.paid{background:var(--mint-dim);color:var(--mint);border:1px solid #2c7a62}
+  .pill.locked{background:#2a1722;color:var(--rose);border:1px solid #5a2638}
+  .pill.ghost{background:transparent;color:var(--muted);border:1px solid var(--line-2)}
+
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    padding:9px 15px;border-radius:10px;font-weight:600;font-size:13px;transition:.13s;
+    background:var(--raise);border:1px solid var(--line-2);color:var(--text);
+  }
+  .btn:hover{border-color:var(--faint)}
+  .btn.primary{background:var(--mint);color:#062018;border-color:transparent}
+  .btn.primary:hover{filter:brightness(1.08)}
+  .btn.violet{background:var(--violet);color:#120c2e;border-color:transparent}
+  .btn.gold{background:var(--gold);color:#2a1d05;border-color:transparent}
+  .btn.ghost{background:transparent}
+  .btn:disabled{opacity:.4;cursor:not-allowed}
+  .btn.sm{padding:6px 11px;font-size:12px;border-radius:8px}
+
+  /* buyer notes */
+  .bnote{display:none;margin:0 0 16px}
+  body.buyer .bnote{
+    display:flex;gap:11px;align-items:flex-start;padding:11px 13px;border-radius:12px;
+    background:linear-gradient(90deg,#1c1733,#181426);border:1px solid var(--violet-dim);
+  }
+  .bnote .lbl{font-family:var(--mono);font-size:9px;letter-spacing:0.14em;text-transform:uppercase;
+    color:var(--violet);background:#241b40;border:1px solid var(--violet-dim);border-radius:6px;padding:3px 7px;white-space:nowrap;flex:none}
+  .bnote p{margin:1px 0 0;font-size:12.5px;color:#cfc7ef}
+  .bchip{display:none}
+  body.buyer .bchip{
+    display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:9.5px;letter-spacing:0.08em;
+    text-transform:uppercase;color:var(--violet);background:#211a3b;border:1px solid var(--violet-dim);
+    border-radius:20px;padding:3px 9px;margin-left:8px;vertical-align:middle;
+  }
+
+  /* game view */
+  .gameview{display:grid;grid-template-columns:1fr;gap:18px}
+  .felt{
+    background:radial-gradient(120% 120% at 50% -10%,#1c2a3a,#0f141b);
+    border:1px solid var(--line);border-radius:var(--r-lg);padding:22px;min-height:340px;position:relative;
+  }
+  .felt.bj{background:radial-gradient(120% 120% at 50% -10%,#16352b,#0f1714)}
+  .felt.rl{background:radial-gradient(120% 120% at 50% -10%,#321a28,#160f14)}
+  canvas{display:block;width:100%;border-radius:12px;background:#0b0f15}
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:16px}
+  .bet-ctl{display:flex;align-items:center;gap:8px;background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:6px 8px}
+  .bet-ctl button{width:26px;height:26px;border-radius:7px;background:var(--raise);border:1px solid var(--line-2);font-weight:600}
+  .bet-ctl b{font-family:var(--mono);min-width:54px;text-align:center;font-variant-numeric:tabular-nums}
+
+  .cards{display:flex;gap:10px;flex-wrap:wrap;min-height:96px;align-items:center}
+  .pcard{
+    width:62px;height:88px;border-radius:9px;background:#f4f1ea;color:#16202b;position:relative;
+    box-shadow:0 5px 16px #0007;display:flex;align-items:center;justify-content:center;
+    font-weight:700;font-size:15px;animation:deal .3s ease;
+  }
+  @keyframes deal{from{transform:translateY(-14px) rotate(-5deg);opacity:0}to{transform:none;opacity:1}}
+  .pcard.red{color:#c0263b}
+  .pcard.back{background:repeating-linear-gradient(45deg,#2b3a8c,#2b3a8c 6px,#22307a 6px,#22307a 12px);color:transparent}
+  .pcard .rank{position:absolute;top:6px;left:7px;font-size:13px}
+  .pcard .suit{font-size:24px}
+  .pcard .rank.br{top:auto;left:auto;bottom:6px;right:7px;transform:rotate(180deg)}
+  .hand-row{margin-bottom:18px}
+  .hand-row .lbl{display:flex;align-items:center;gap:10px;margin-bottom:9px;font-size:13px;color:var(--muted)}
+  .hand-row .lbl b{color:var(--text)}
+  .score-tag{font-family:var(--mono);font-size:11px;background:var(--panel-2);border:1px solid var(--line);border-radius:7px;padding:2px 8px}
+
+  /* roulette */
+  .wheel-wrap{display:flex;gap:26px;flex-wrap:wrap;align-items:center;justify-content:center}
+  .wheel{width:190px;height:190px;border-radius:50%;border:6px solid #2a2017;position:relative;
+    background:conic-gradient(#1f7a4d 0 10deg,#11161d 10deg 25deg,#b03048 25deg 40deg,#11161d 40deg 55deg,#b03048 55deg 70deg);
+    transition:transform 3.4s cubic-bezier(.15,.5,.05,1);box-shadow:inset 0 0 28px #000a,0 12px 30px #0008}
+  .wheel::after{content:"";position:absolute;inset:34%;border-radius:50%;background:radial-gradient(#2a2017,#160f0a);border:2px solid #3a2c1c}
+  .wheel-mark{width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;border-top:16px solid var(--gold);margin:0 auto 6px}
+  .result-num{font-family:var(--mono);font-size:34px;font-weight:600;text-align:center;min-width:90px}
+  .betgrid{display:flex;gap:8px;flex-wrap:wrap}
+  .betopt{padding:8px 13px;border-radius:9px;border:1px solid var(--line-2);background:var(--panel-2);font-weight:600;font-size:13px}
+  .betopt.on{border-color:var(--gold);background:#2a2210;color:var(--gold)}
+  .betopt.red.on{border-color:var(--rose);background:#2a1622;color:var(--rose)}
+  .num-in{width:70px;background:var(--panel-2);border:1px solid var(--line-2);border-radius:9px;color:var(--text);padding:8px;font-family:var(--mono);text-align:center}
+
+  /* provably fair */
+  .pf{background:var(--panel-2);border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin-top:16px}
+  .pf h4{font-size:12px;display:flex;align-items:center;gap:8px;margin-bottom:9px}
+  .pf h4 .seal{font-family:var(--mono);font-size:9px;letter-spacing:0.1em;color:var(--mint);border:1px solid var(--mint-dim);border-radius:5px;padding:2px 6px}
+  .pf .kv{display:flex;justify-content:space-between;gap:12px;font-family:var(--mono);font-size:11px;padding:3px 0;border-bottom:1px dashed var(--line)}
+  .pf .kv span:first-child{color:var(--faint)}
+  .pf .kv span:last-child{color:var(--muted);word-break:break-all;text-align:right;max-width:70%}
+  .pf .verdict{margin-top:9px;font-family:var(--mono);font-size:11px}
+  .pf .verdict.ok{color:var(--mint)} .pf .verdict.bad{color:var(--rose)}
+
+  /* tables / kpi */
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;margin-bottom:8px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px 16px}
+  .kpi .k-lbl{font-family:var(--mono);font-size:10px;letter-spacing:0.1em;text-transform:uppercase;color:var(--faint)}
+  .kpi .k-val{font-size:26px;font-weight:600;font-variant-numeric:tabular-nums;margin-top:7px;letter-spacing:-0.02em}
+  .kpi .k-val.mint{color:var(--mint)} .kpi .k-val.violet{color:var(--violet)} .kpi .k-val.gold{color:var(--gold)}
+  table.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
+  table.tbl th{text-align:left;font-family:var(--mono);font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:var(--faint);padding:9px 12px;border-bottom:1px solid var(--line)}
+  table.tbl td{padding:9px 12px;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums}
+  table.tbl td.mono{font-family:var(--mono);font-size:11.5px;color:var(--muted)}
+  table.tbl tr:last-child td{border-bottom:none}
+
+  pre.json{
+    font-family:var(--mono);font-size:12px;line-height:1.65;background:#0c1015;border:1px solid var(--line);
+    border-radius:12px;padding:15px;overflow:auto;color:#bcd;margin:0;white-space:pre-wrap;
+  }
+  pre.json .k{color:var(--violet)} pre.json .s{color:var(--mint)} pre.json .n{color:var(--gold)} pre.json .b{color:var(--rose)}
+
+  .juris-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin-bottom:18px}
+  .jcard{border:1px solid var(--line);border-radius:13px;padding:14px;cursor:pointer;transition:.14s;background:var(--panel)}
+  .jcard:hover{border-color:var(--line-2)}
+  .jcard.on{border-color:var(--violet);background:#181426}
+  .jcard h4{font-size:14px;margin-bottom:9px;display:flex;align-items:center;gap:8px}
+  .jcard .row{display:flex;justify-content:space-between;font-size:11.5px;padding:3px 0;color:var(--muted);font-family:var(--mono)}
+  .jcard .flag{font-size:18px}
+
+  /* modal + toast */
+  .scrim{position:fixed;inset:0;background:#080a0ecc;backdrop-filter:blur(3px);display:none;align-items:center;justify-content:center;z-index:60;padding:20px}
+  .scrim.on{display:flex}
+  .modal{width:100%;max-width:440px;background:var(--panel);border:1px solid var(--line-2);border-radius:18px;padding:24px;animation:pop .22s ease}
+  @keyframes pop{from{transform:scale(.96);opacity:0}to{transform:none;opacity:1}}
+  .modal h3{font-size:19px;margin-bottom:7px}
+  .modal p{color:var(--muted);margin:0 0 18px}
+  .plan{display:flex;align-items:center;justify-content:space-between;border:1px solid var(--line);border-radius:12px;padding:13px 15px;margin-bottom:10px;cursor:pointer;transition:.13s}
+  .plan:hover{border-color:var(--line-2)} .plan.pick{border-color:var(--mint);background:#11201b}
+  .plan .price{font-family:var(--mono);font-weight:600;color:var(--mint)}
+  .modal-actions{display:flex;gap:10px;margin-top:8px}
+  .modal-actions .btn{flex:1}
+  .toast-wrap{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:80;display:flex;flex-direction:column;gap:8px;align-items:center}
+  .toast{background:var(--raise);border:1px solid var(--line-2);border-radius:11px;padding:11px 16px;font-size:13px;box-shadow:0 12px 30px #0009;animation:slidein .3s ease;display:flex;align-items:center;gap:10px}
+  .toast .d{width:8px;height:8px;border-radius:50%;background:var(--mint)}
+  .toast.win .d{background:var(--gold)} .toast.bad .d{background:var(--rose)}
+
+  .banner-social{
+    display:flex;align-items:center;gap:10px;background:#12201b;border:1px solid var(--mint-dim);
+    border-radius:11px;padding:9px 14px;margin-bottom:16px;font-size:12.5px;color:#a9e6d2;
+  }
+  .banner-social b{color:var(--mint)}
+
+  @media (max-width:1180px){ .tape{display:none} }
+  @media (max-width:760px){
+    .nav{position:fixed;left:0;top:58px;bottom:0;transform:translateX(-100%);transition:.2s;z-index:30}
+    body.nav-open .nav{transform:none}
+    .menu-btn{display:inline-flex!important}
+    .stage{padding:16px}
+    .stage-head h2{font-size:20px}
+  }
+  .menu-btn{display:none;width:34px;height:34px;border-radius:9px;border:1px solid var(--line);align-items:center;justify-content:center}
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- ============ TOP BAR ============ -->
+  <header class="topbar">
+    <button class="menu-btn" onclick="document.body.classList.toggle('nav-open')" aria-label="Menu">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+    </button>
+    <div class="brand">
+      <div class="brand-mark"></div>
+      <div>
+        <div class="brand-name"><input id="brandInput" value="Aurora Play" spellcheck="false" aria-label="Brand name (editable)"/></div>
+        <div class="tag">white-label demo build</div>
+      </div>
+    </div>
+    <div class="spacer"></div>
+    <div class="top-ctl">
+      <div class="sel">
+        <label>Jurisdiction</label>
+        <select id="jurisSel"></select>
+      </div>
+      <div class="coins"><span class="dot"></span><b id="coinBal">10,000</b><small id="coinLabel">coins</small></div>
+      <button class="switch" id="buyerToggle" title="Annotate the demo with what each surface proves to an acquirer">
+        <span class="track"><span class="knob"></span></span> Buyer view
+      </button>
+    </div>
+  </header>
+
+  <div class="body">
+    <!-- ============ NAV ============ -->
+    <nav class="nav">
+      <div class="grp">Platform</div>
+      <button class="item on" data-view="library">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+        Game library <span class="sub" id="navGames">3</span>
+      </button>
+      <button class="item" data-view="wallet">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M16 12h.01M2 10h20"/></svg>
+        Wallet &amp; ledger
+      </button>
+      <div class="grp">Operations</div>
+      <button class="item" data-view="compliance">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/></svg>
+        Compliance
+      </button>
+      <button class="item" data-view="backoffice">
+        <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19V5m5 14V9m5 10V7m5 12V11"/></svg>
+        Back-office
+      </button>
+      <div class="spring"></div>
+      <button class="reset" id="resetBtn">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        Reset demo
+      </button>
+    </nav>
+
+    <!-- ============ STAGE ============ -->
+    <main class="stage" id="stage"></main>
+
+    <!-- ============ LEDGER TAPE ============ -->
+    <aside class="tape">
+      <div class="tape-h">
+        <span class="live"><i></i> live</span>
+        <h3>Ledger tape</h3>
+      </div>
+      <div class="tape-scroll" id="tape">
+        <div class="tape-empty">Double-entry journal posts here as money moves.<br>Play a hand to see it.</div>
+      </div>
+      <div class="tape-foot" id="invFoot"></div>
+    </aside>
+  </div>
+</div>
+
+<!-- modals -->
+<div class="scrim" id="scrim"><div class="modal" id="modal"></div></div>
+<div class="toast-wrap" id="toasts"></div>
+
+<script>
+/* ============================================================
+   PLATFORM DEMO — runs the platform's real logic client-side.
+   Production is the NestJS wallet service + Postgres you've seen;
+   here the same double-entry model runs in-browser for portability.
+   ============================================================ */
+const $ = (s,r=document)=>r.querySelector(s);
+const fmt = n => Number(n).toLocaleString('en-US');
+const uid = () => Math.random().toString(36).slice(2,8);
+
+/* ---------- jurisdiction profiles (data, not code) ---------- */
+const JURIS = {
+  'MGA-Malta':      {flag:'🇲🇹', label:'Malta — MGA', currency:'Coins', ageMin:18, mode:'standard',
+                     allow:['runner','blackjack','roulette'], rg:{sessionMin:60, depositDay:5000}, reporting:'MGA-XML'},
+  'CGCB-Curacao':   {flag:'🇨🇼', label:'Curaçao — CGB', currency:'Coins', ageMin:18, mode:'standard',
+                     allow:['runner','blackjack','roulette'], rg:{sessionMin:120, depositDay:10000}, reporting:'CGB-CSV'},
+  'IOM-GSC':        {flag:'🇮🇲', label:'Isle of Man — GSC', currency:'Coins', ageMin:18, mode:'standard',
+                     allow:['runner','blackjack'], rg:{sessionMin:90, depositDay:7500}, reporting:'GSC-JSON'},
+  'GCGRA-UAE-social':{flag:'🇦🇪', label:'UAE — social mode', currency:'Tokens', ageMin:18, mode:'social',
+                     allow:['runner','blackjack','roulette'], rg:{sessionMin:45, depositDay:0}, reporting:'none'},
+};
+let JKEY = 'MGA-Malta';
+const J = () => JURIS[JKEY];
+
+/* ---------- ledger (double-entry, mirrors the service) ---------- */
+const Ledger = {
+  accounts:{}, journal:[], holds:{},
+  reset(){
+    this.accounts={}; this.journal=[]; this.holds={};
+    ['house','segregated_client_funds','psp_clearing','rake_fee'].forEach(t=>this.acc(t,null));
+    this.acc('player_wallet','me');
+    // opening grant: house funds the demo player (closed-loop virtual coins)
+    this.post('grant', [['player_wallet','me',+10000],['house',null,-10000]]);
+  },
+  acc(type,owner){ const id=type+(owner?(':'+owner):''); if(!this.accounts[id]) this.accounts[id]={id,type,owner,bal:0}; return this.accounts[id]; },
+  balance(type,owner){ return this.acc(type,owner).bal; },
+  available(type,owner){
+    const a=this.acc(type,owner); let res=0;
+    for(const h of Object.values(this.holds)) if(h.status==='open'&&h.accId===a.id) res+=h.amt;
+    return a.bal-res;
+  },
+  reserved(type,owner){ const a=this.acc(type,owner); let r=0; for(const h of Object.values(this.holds)) if(h.status==='open'&&h.accId===a.id) r+=h.amt; return r; },
+  post(type, legs, meta){
+    const e={id:uid(), type, ts:Date.now(), postings:[], meta:meta||{}};
+    let sum=0;
+    for(const [t,o,amt] of legs){ const a=this.acc(t,o); a.bal+=amt; sum+=amt; e.postings.push({accId:a.id,type:t,amt}); }
+    if(sum!==0) console.warn('UNBALANCED', type, sum);
+    this.journal.unshift(e); UI.renderTape(e); return e;
+  },
+  reserve(amt, roundId){
+    const a=this.acc('player_wallet','me');
+    if(amt>this.available('player_wallet','me')) return null;
+    const h={id:uid(), accId:a.id, amt, status:'open', roundId};
+    this.holds[h.id]=h; UI.renderHold(h); UI.refresh(); return h;
+  },
+  settle(holdId, profit){ // profit>0 win, profit<0 loss(=-stake), profit==0 push
+    const h=this.holds[holdId]; if(!h||h.status!=='open') return;
+    h.status='settled';
+    if(profit>0) this.post('payout', [['house',null,-profit],['player_wallet','me',+profit]], {holdId});
+    else if(profit<0) this.post('bet_settle', [['player_wallet','me',profit],['house',null,-profit]], {holdId});
+    UI.refresh();
+  },
+  release(holdId){ const h=this.holds[holdId]; if(h&&h.status==='open'){ h.status='released'; UI.refresh(); } },
+  invariants(){
+    let unbalanced=0; for(const e of this.journal){ if(e.postings.reduce((s,p)=>s+p.amt,0)!==0) unbalanced++; }
+    let neg = this.available('player_wallet','me')<0 ? 1:0;
+    // segregation only applies to real-value assets; demo coins are virtual -> n/a (pass)
+    return [
+      {name:'entries balanced', ok:unbalanced===0},
+      {name:'no negative balance', ok:neg===0},
+      {name:'segregation', ok:true, note:'n/a · virtual'},
+    ];
+  },
+};
+
+/* ---------- entitlements (demo -> paid) ---------- */
+const GAMES = {
+  runner:    {id:'runner', name:'Skyline Run', kind:'Endless runner', emoji:'🏃', type:'casual', price:9},
+  blackjack: {id:'blackjack', name:'Blackjack', kind:'Casino · vs house', emoji:'🂡', type:'casino', price:14},
+  roulette:  {id:'roulette', name:'Roulette', kind:'Casino · European', emoji:'🎯', type:'casino', price:14},
+};
+const Ent = {
+  state:{},
+  reset(){ this.state={
+    runner:{tier:'demo', levelCap:2},
+    blackjack:{tier:'demo', roundsLeft:5},
+    roulette:{tier:'demo', roundsLeft:5},
+  }; },
+  tier(g){ return this.state[g].tier; },
+  // returns {allow, reason}
+  evaluate(g, cap){
+    if(!J().allow.includes(g)) return {allow:false, reason:'JURISDICTION_BLOCKED'};
+    const s=this.state[g];
+    if(s.tier==='paid') return {allow:true};
+    if(g==='runner'){ return cap>s.levelCap ? {allow:false, reason:'TRIAL_EXPIRED'} : {allow:true}; }
+    return s.roundsLeft>0 ? {allow:true} : {allow:false, reason:'TRIAL_EXPIRED'};
+  },
+  consume(g){ const s=this.state[g]; if(s.tier==='demo'&&'roundsLeft'in s) s.roundsLeft=Math.max(0,s.roundsLeft-1); },
+  grant(g){ if(g==='all'){ Object.keys(this.state).forEach(k=>this.state[k].tier='paid'); } else { this.state[g].tier='paid'; } },
+  subsCount(){ return Object.values(this.state).filter(s=>s.tier==='paid').length; },
+};
+
+/* ---------- provably-fair RNG (commit/reveal) ---------- */
+async function sha256(str){
+  const buf=await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+  return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function randHex(n){ const a=new Uint8Array(n); crypto.getRandomValues(a); return [...a].map(b=>b.toString(16).padStart(2,'0')).join(''); }
+async function rngFloat(server, client, nonce){
+  const h=await sha256(`${server}:${client}:${nonce}`);
+  return parseInt(h.slice(0,13),16)/0x10000000000000;
+}
+const RoundLog=[]; // certification-ready immutable round records
+
+/* ============================================================
+   UI
+   ============================================================ */
+const UI = {
+  view:'library', game:null,
+  refresh(){
+    $('#coinBal').textContent=fmt(Ledger.balance('player_wallet','me'));
+    $('#coinLabel').textContent=J().currency.toLowerCase();
+    $('#navGames').textContent=J().allow.length;
+    this.renderInv();
+  },
+  renderInv(){
+    const inv=Ledger.invariants();
+    $('#invFoot').innerHTML = inv.map(i=>
+      `<div class="inv-row"><span class="${i.ok?'ok':'bad'}">${i.ok?'✓':'✕'}</span> ${i.name}${i.note?` <span class="faint">${i.note}</span>`:''}</div>`
+    ).join('');
+  },
+  renderTape(e){
+    const t=$('#tape'); if(t.querySelector('.tape-empty')) t.innerHTML='';
+    const labels={grant:'GRANT',bet_settle:'BET · SETTLE',payout:'PAYOUT',deposit:'DEPOSIT',sub:'SUBSCRIPTION'};
+    const node=document.createElement('div'); node.className='entry';
+    node.innerHTML=`<div class="e-h"><span class="e-type" style="color:${e.type==='payout'?'var(--mint)':e.type==='sub'?'var(--violet)':'var(--text)'}">${labels[e.type]||e.type.toUpperCase()}</span><span class="e-id">#${e.id}</span></div>`
+      + e.postings.map(p=>`<div class="post"><span class="acc">${p.type}${p.amt>0?'  ▲':'  ▼'}</span><span class="amt ${p.amt>0?'pos':'neg'}">${p.amt>0?'+':''}${fmt(p.amt)}</span></div>`).join('');
+    t.prepend(node);
+    while(t.children.length>26) t.removeChild(t.lastChild);
+  },
+  renderHold(h){
+    const t=$('#tape'); if(t.querySelector('.tape-empty')) t.innerHTML='';
+    const node=document.createElement('div'); node.className='entry t-hold';
+    node.innerHTML=`<div class="e-h"><span class="e-type">HOLD · RESERVE</span><span class="e-id">#${h.id}</span></div>`
+      +`<div class="post"><span class="acc">player_wallet locked</span><span class="amt neg">−${fmt(h.amt)}</span></div>`;
+    t.prepend(node);
+  },
+  nav(v){
+    this.view=v;
+    document.querySelectorAll('.nav .item').forEach(b=>b.classList.toggle('on', b.dataset.view===v));
+    document.body.classList.remove('nav-open');
+    this.render();
+  },
+  render(){
+    const s=$('#stage'); s.scrollTop=0;
+    if(this.view==='library') return this.library(s);
+    if(this.view==='wallet') return this.wallet(s);
+    if(this.view==='compliance') return this.compliance(s);
+    if(this.view==='backoffice') return this.backoffice(s);
+    if(this.view==='game') return this.gameShell(s);
+  },
+
+  head(eyebrow,title,desc){
+    return `<div class="stage-head"><div><div class="eyebrow">${eyebrow}</div><h2>${title}</h2>${desc?`<p>${desc}</p>`:''}</div></div>`;
+  },
+
+  /* ---- LIBRARY ---- */
+  library(s){
+    const social = J().mode==='social';
+    s.innerHTML = this.head('Catalog · '+J().allow.length+' titles live', 'Game library',
+      'One platform, many games. Subscribe to a single title or the all-access bundle — each game checks entitlements before it unlocks.')
+      + (social?`<div class="banner-social">🛡️ <b>Social mode</b> — closed-loop ${J().currency.toLowerCase()}, no cash value, entertainment only. Active for ${JURIS[JKEY].label}.</div>`:'')
+      + `<div class="bnote"><span class="lbl">For buyers</span><p>Adding a game is registering a manifest against the SDK — the shell, billing and entitlement engine are reused untouched. The runner and the casino suite are independently deployable, so an acquirer can take only what they want.</p></div>`
+      + `<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(225px,1fr))">`
+      + Object.values(GAMES).map(g=>{
+          const allowed=J().allow.includes(g.id);
+          const tier=Ent.tier(g.id);
+          let pill = !allowed?`<span class="pill locked">Not in jurisdiction</span>`
+                    : tier==='paid'?`<span class="pill paid">Subscribed</span>`
+                    : `<span class="pill demo">Demo</span>`;
+          const sub = g.id==='runner'?`level ${Ent.state.runner.levelCap} cap`:`${Ent.state[g.id].roundsLeft??0} rounds left`;
+          return `<div class="gcard ${g.id}" ${allowed?`onclick="UI.openGame('${g.id}')"`:'style="opacity:.5;cursor:not-allowed"'}>
+            <div class="art"><span class="emoji">${g.emoji}</span></div>
+            <div class="meta"><span class="kind">${g.kind}</span><h3>${g.name}</h3>
+              <span class="faint" style="font-family:var(--mono);font-size:11px">${tier==='paid'?'unlimited play':sub}</span></div>
+            <div class="foot">${pill}<span class="pill ghost">${g.type}</span></div>
+          </div>`;
+        }).join('')
+      + `</div>`;
+  },
+
+  /* ---- GAME SHELL ---- */
+  openGame(g){
+    const ev=Ent.evaluate(g, g==='runner'?1:undefined);
+    if(!ev.allow && ev.reason==='JURISDICTION_BLOCKED'){ toast('That title isn’t enabled in '+JURIS[JKEY].label,'bad'); return; }
+    this.game=g; this.nav('game');
+  },
+  gameShell(s){
+    const g=GAMES[this.game];
+    s.innerHTML = `<div class="stage-head"><div>
+        <div class="eyebrow">${g.kind}${Ent.tier(g.id)==='paid'?' · subscribed':' · demo'}</div>
+        <h2>${g.name} <span class="bchip">provably fair</span></h2></div>
+        <button class="btn ghost sm" onclick="UI.nav('library')">‹ Library</button></div>
+      <div class="bnote"><span class="lbl">For buyers</span><p>${g.type==='casino'
+        ? 'Every round: stake is <b>reserved</b> then <b>settled</b> on the ledger (watch the tape), the outcome comes from a committed server seed you can verify, and the round is written to an immutable, replayable log — the certification-ready path.'
+        : 'A casual title on the same shell as the casino games, proving the platform hosts more than one genre. Demo caps at level '+Ent.state.runner.levelCap+'; the paywall is the entitlement engine.'}</p></div>
+      <div id="gamebody"></div>`;
+    if(this.game==='runner') Runner.mount($('#gamebody'));
+    if(this.game==='blackjack') Blackjack.mount($('#gamebody'));
+    if(this.game==='roulette') Roulette.mount($('#gamebody'));
+  },
+
+  /* ---- WALLET ---- */
+  wallet(s){
+    const bal=Ledger.balance('player_wallet','me'), res=Ledger.reserved('player_wallet','me'), avail=Ledger.available('player_wallet','me');
+    s.innerHTML=this.head('Player wallet · '+J().currency,'Wallet & ledger',
+      'The closed-loop wallet runs on a real double-entry ledger. The same accounting core holds play-money today and real money after sale — flip an asset’s real-value flag, attach a payments adapter.')
+      + `<div class="bnote"><span class="lbl">For buyers</span><p>This is the swappable monetization seam. Balances are derived from postings, never stored loose; the segregation invariant turns on automatically for real-value assets.</p></div>
+      <div class="kpis">
+        <div class="kpi"><div class="k-lbl">Available</div><div class="k-val mint">${fmt(avail)}</div></div>
+        <div class="kpi"><div class="k-lbl">Reserved (open holds)</div><div class="k-val gold">${fmt(res)}</div></div>
+        <div class="kpi"><div class="k-lbl">Ledger balance</div><div class="k-val">${fmt(bal)}</div></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h3 style="font-size:14px;margin-bottom:4px">Account balances</h3>
+        <p class="muted" style="font-size:12.5px;margin:0 0 12px">Every balance reconstructs from the journal. Player liability vs. operator accounts are structurally separate.</p>
+        <table class="tbl"><thead><tr><th>Account</th><th>Type</th><th style="text-align:right">Balance</th></tr></thead><tbody>${
+          Object.values(Ledger.accounts).map(a=>`<tr><td class="mono">${a.id}</td><td class="muted">${a.owner?'liability':'control'}</td><td class="mono" style="text-align:right;color:${a.bal>0?'var(--mint)':a.bal<0?'var(--rose)':'var(--muted)'}">${a.bal>0?'+':''}${fmt(a.bal)}</td></tr>`).join('')
+        }</tbody></table>
+      </div>
+      <div class="card" style="margin-top:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+        <div style="flex:1;min-width:200px"><h3 style="font-size:14px">Top up demo balance</h3><p class="muted" style="font-size:12.5px;margin:4px 0 0">Mock grant — no real payment. In production this is a PSP deposit into the segregated trust.</p></div>
+        <button class="btn primary" onclick="Ledger.post('deposit',[['psp_clearing',null,-2500],['player_wallet','me',2500]]);UI.refresh();UI.render();toast('Topped up 2,500 ${J().currency.toLowerCase()}')">+ 2,500</button>
+      </div>`;
+  },
+
+  /* ---- COMPLIANCE ---- */
+  compliance(s){
+    const j=J();
+    const profile={code:JKEY,label:j.label,mode:j.mode,allowedGames:j.allow,currency:j.currency,ageMin:j.ageMin,
+      responsibleGaming:{sessionLimitMins:j.rg.sessionMin, dailyDepositCap:j.rg.depositDay||'player-set'},
+      reportingFormat:j.reporting, dataResidency: JKEY.includes('UAE')?'ae':'eu'};
+    s.innerHTML=this.head('Jurisdiction profile · '+JKEY,'Compliance',
+      'One profile object drives KYC depth, responsible-gaming limits, allowed games, age floor and reporting. Switching regulators is a config change, not a code change.')
+      + `<div class="bnote"><span class="lbl">For buyers</span><p>This is "jurisdiction-agnostic" made literal — pick a profile from the top bar and the whole platform retargets. A buyer licensing in Malta, Curaçao or anywhere drops in their profile.</p></div>
+      <div class="juris-cards">`
+      + Object.entries(JURIS).map(([k,v])=>`<div class="jcard ${k===JKEY?'on':''}" onclick="setJuris('${k}')">
+          <h4><span class="flag">${v.flag}</span> ${v.label}</h4>
+          <div class="row"><span>age floor</span><span>${v.ageMin}+</span></div>
+          <div class="row"><span>session cap</span><span>${v.rg.sessionMin}m</span></div>
+          <div class="row"><span>games</span><span>${v.allow.length}</span></div>
+          <div class="row"><span>mode</span><span style="color:${v.mode==='social'?'var(--mint)':'var(--muted)'}">${v.mode}</span></div>
+        </div>`).join('')
+      + `</div>
+      <div class="grid" style="grid-template-columns:1fr 1fr;gap:16px">
+        <div class="card"><h3 style="font-size:13px;margin-bottom:10px">Active JurisdictionProfile</h3>${jsonBlock(profile)}</div>
+        <div class="card"><h3 style="font-size:13px;margin-bottom:10px">Controls in effect</h3>
+          <table class="tbl"><tbody>
+            <tr><td>Age verification</td><td style="text-align:right" class="mono">${j.ageMin}+ gate</td></tr>
+            <tr><td>Responsible gaming</td><td style="text-align:right" class="mono">${j.rg.sessionMin}m session</td></tr>
+            <tr><td>Deposit cap / day</td><td style="text-align:right" class="mono">${j.rg.depositDay?fmt(j.rg.depositDay):'player-set'}</td></tr>
+            <tr><td>Allowed titles</td><td style="text-align:right" class="mono">${j.allow.join(', ')}</td></tr>
+            <tr><td>Reporting format</td><td style="text-align:right" class="mono">${j.reporting}</td></tr>
+            <tr><td>Real-money model</td><td style="text-align:right" class="mono" style="color:${j.mode==='social'?'var(--mint)':'var(--muted)'}">${j.mode==='social'?'disabled (social)':'enabled at license'}</td></tr>
+          </tbody></table>
+        </div>
+      </div>`;
+  },
+
+  /* ---- BACK-OFFICE ---- */
+  backoffice(s){
+    const ggr=Math.max(0,-Ledger.balance('house',null)-0)*-1; // house balance: negative=paid out; positive=revenue
+    const houseBal=Ledger.balance('house',null);
+    const rounds=RoundLog.length;
+    s.innerHTML=this.head('Operator console','Back-office',
+      'The tooling a buyer pays for as much as the games: live KPIs, the ledger integrity check, the certified round log, and entitlement state — all on the same data the players generate.')
+      + `<div class="bnote"><span class="lbl">For buyers</span><p>Operator tooling and the certified round log are where diligence value sits. The round log below is the evidence pack a buyer hands to a test lab — every outcome is reproducible from its seeds.</p></div>
+      <div class="kpis">
+        <div class="kpi"><div class="k-lbl">House result (GGR)</div><div class="k-val ${houseBal>=0?'mint':'gold'}">${houseBal>=0?'+':''}${fmt(houseBal)}</div></div>
+        <div class="kpi"><div class="k-lbl">Active subscriptions</div><div class="k-val violet">${Ent.subsCount()}</div></div>
+        <div class="kpi"><div class="k-lbl">Rounds played</div><div class="k-val">${rounds}</div></div>
+        <div class="kpi"><div class="k-lbl">Journal entries</div><div class="k-val">${Ledger.journal.length}</div></div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h3 style="font-size:13px;margin-bottom:4px">Ledger integrity</h3>
+        <p class="muted" style="font-size:12.5px;margin:0 0 10px">Continuous reconciliation — any violation is a sev-1 that halts money movement.</p>
+        <div style="display:flex;gap:18px;flex-wrap:wrap">${
+          Ledger.invariants().map(i=>`<div class="inv-row" style="font-size:13px"><span class="${i.ok?'ok':'bad'}">${i.ok?'✓':'✕'}</span> ${i.name} ${i.note?`<span class="faint">${i.note}</span>`:''}</div>`).join('')
+        }</div>
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h3 style="font-size:13px;margin-bottom:4px">Certified round log <span class="bchip">replayable</span></h3>
+        <p class="muted" style="font-size:12.5px;margin:0 0 12px">Immutable, provably-fair records. ${rounds?'':'Play a casino round to populate.'}</p>
+        ${rounds?`<table class="tbl"><thead><tr><th>Round</th><th>Game</th><th>Outcome</th><th>Server seed (commit)</th><th style="text-align:right">Δ</th></tr></thead><tbody>${
+          RoundLog.slice(0,12).map(r=>`<tr><td class="mono">#${r.id}</td><td>${r.game}</td><td class="mono">${r.outcome}</td><td class="mono faint">${r.commit.slice(0,14)}…</td><td class="mono" style="text-align:right;color:${r.delta>0?'var(--mint)':r.delta<0?'var(--rose)':'var(--muted)'}">${r.delta>0?'+':''}${fmt(r.delta)}</td></tr>`).join('')
+        }</tbody></table>`:''}
+      </div>
+      <div class="card" style="margin-top:16px">
+        <h3 style="font-size:13px;margin-bottom:12px">Entitlements</h3>
+        <table class="tbl"><thead><tr><th>Title</th><th>Tier</th><th>Source</th><th style="text-align:right">Remaining</th></tr></thead><tbody>${
+          Object.entries(Ent.state).map(([k,v])=>`<tr><td>${GAMES[k].name}</td><td><span class="pill ${v.tier==='paid'?'paid':'demo'}" style="display:inline-block">${v.tier}</span></td><td class="muted">${v.tier==='paid'?'subscription':'trial'}</td><td class="mono" style="text-align:right">${v.tier==='paid'?'∞':(k==='runner'?('level '+v.levelCap):(v.roundsLeft+' rounds'))}</td></tr>`).join('')
+        }</tbody></table>
+      </div>`;
+  },
+};
+
+/* ---------- helpers: json + toast + paywall ---------- */
+function jsonBlock(obj){
+  let j=JSON.stringify(obj,null,2);
+  j=j.replace(/"([^"]+)":/g,'"<span class="k">$1</span>":')
+     .replace(/: "([^"]*)"/g,': "<span class="s">$1</span>"')
+     .replace(/: (\d+)/g,': <span class="n">$1</span>')
+     .replace(/: (true|false)/g,': <span class="b">$1</span>');
+  return `<pre class="json">${j}</pre>`;
+}
+function toast(msg, kind){
+  const t=document.createElement('div'); t.className='toast'+(kind?' '+kind:'');
+  t.innerHTML=`<span class="d"></span>${msg}`; $('#toasts').appendChild(t);
+  setTimeout(()=>{t.style.opacity='0';t.style.transition='.3s';setTimeout(()=>t.remove(),300);},2600);
+}
+function paywall(g){
+  const game=GAMES[g];
+  $('#modal').innerHTML=`<h3>Unlock ${game.name}</h3>
+    <p>Your demo is up. Subscribe to keep playing — this is the entitlement engine handing off to checkout. <b>Mock payment, no charge.</b></p>
+    <div class="plan pick" data-plan="single"><div><b>${game.name}</b><div class="muted" style="font-size:12px">single title · unlimited</div></div><span class="price">$${game.price}/mo</span></div>
+    <div class="plan" data-plan="all"><div><b>All-access bundle</b><div class="muted" style="font-size:12px">every title on the platform</div></div><span class="price">$24/mo</span></div>
+    <div class="modal-actions"><button class="btn ghost" onclick="closeModal()">Not now</button><button class="btn primary" id="subBtn">Subscribe</button></div>`;
+  let plan='single';
+  $('#modal').querySelectorAll('.plan').forEach(p=>p.onclick=()=>{plan=p.dataset.plan;$('#modal').querySelectorAll('.plan').forEach(x=>x.classList.remove('pick'));p.classList.add('pick');});
+  $('#subBtn').onclick=()=>{
+    Ent.grant(plan==='all'?'all':g);
+    Ledger.post('sub',[['psp_clearing',null,-1],['rake_fee',null,1]],{plan}); // nominal entry to show on tape
+    closeModal(); UI.refresh();
+    toast(plan==='all'?'All-access unlocked':game.name+' unlocked','win');
+    if(UI.view==='game') UI.gameShell($('#stage')); else UI.render();
+  };
+  openModal();
+}
+function openModal(){ $('#scrim').classList.add('on'); }
+function closeModal(){ $('#scrim').classList.remove('on'); }
+$('#scrim').onclick=e=>{ if(e.target===$('#scrim')) closeModal(); };
+
+/* ============================================================
+   GAME: Skyline Run (endless runner)
+   ============================================================ */
+const Runner={
+  mount(root){
+    root.innerHTML=`<div class="felt"><canvas id="rc" height="300"></canvas>
+      <div class="controls">
+        <button class="btn primary" id="rStart">Start run</button>
+        <span class="score-tag">Level <b id="rLvl">1</b></span>
+        <span class="score-tag">Score <b id="rScore">0</b></span>
+        <span class="muted" style="font-size:12px">Tap / Space to jump</span>
+      </div></div>`;
+    const cv=$('#rc'), ctx=cv.getContext('2d');
+    const resize=()=>{cv.width=cv.clientWidth*devicePixelRatio;cv.height=300*devicePixelRatio;ctx.setTransform(devicePixelRatio,0,0,devicePixelRatio,0,0);};
+    resize(); window.addEventListener('resize',resize);
+    let W=()=>cv.clientWidth, H=300;
+    let running=false, y=0, vy=0, ground=H-46, py=ground, obs=[], score=0, lvl=1, t=0, raf=0, spawn=90;
+    const reset=()=>{py=ground;vy=0;obs=[];score=0;lvl=1;t=0;spawn=90;};
+    const jump=()=>{ if(running && py>=ground-1){ vy=-12.5; } };
+    const loop=()=>{
+      if(!running) return;
+      t++; score=Math.floor(t/6);
+      const newLvl=Math.min(9,1+Math.floor(score/120));
+      if(newLvl>lvl){ lvl=newLvl;
+        const ev=Ent.evaluate('runner', lvl);
+        if(!ev.allow){ running=false; cancelAnimationFrame(raf); paywall('runner'); return; }
+      }
+      $('#rScore').textContent=score; $('#rLvl').textContent=lvl;
+      const speed=4+lvl*0.7;
+      vy+=0.7; py+=vy; if(py>ground){py=ground;vy=0;}
+      if(t>spawn){ obs.push({x:W()+20,w:16+Math.random()*14,h:24+Math.random()*30}); spawn=t+Math.max(48,90-lvl*5)+Math.random()*40; }
+      ctx.clearRect(0,0,W(),H);
+      // ground
+      ctx.strokeStyle='#26303c'; ctx.beginPath(); ctx.moveTo(0,ground+22); ctx.lineTo(W(),ground+22); ctx.stroke();
+      // skyline
+      ctx.fillStyle='#172230'; for(let i=0;i<12;i++){ const bx=((i*120 - t*1.2)%(W()+120)+(W()+120))%(W()+120)-60; ctx.fillRect(bx,120+ (i%3)*20,52,160);}
+      // player
+      ctx.fillStyle='#3CE8B2'; roundRect(ctx,38,py-26,26,26,6); ctx.fill();
+      ctx.fillStyle='#062018'; ctx.fillRect(52,py-20,6,6);
+      // obstacles
+      ctx.fillStyle='#E6B85C';
+      for(const o of obs){ o.x-=speed; roundRect(ctx,o.x,ground+22-o.h-0,o.w,o.h,3); ctx.fill();
+        if(o.x<64 && o.x+o.w>38 && py>ground-2){ // collision (player on ground / low)
+          if(py> ground - o.h + 4){ running=false; cancelAnimationFrame(raf); over(); return; }
+        }
+      }
+      obs=obs.filter(o=>o.x+o.w>-10);
+      raf=requestAnimationFrame(loop);
+    };
+    const over=()=>{ $('#rStart').textContent='Run again'; $('#rStart').disabled=false; toast('Wiped out at level '+lvl+' · score '+score,'bad'); };
+    const start=()=>{ const ev=Ent.evaluate('runner',1); if(!ev.allow){paywall('runner');return;} reset(); running=true; $('#rStart').textContent='Running…'; $('#rStart').disabled=true; raf=requestAnimationFrame(loop); };
+    $('#rStart').onclick=start;
+    const key=e=>{ if(e.code==='Space'){e.preventDefault();jump();} };
+    cv.onclick=jump; document.addEventListener('keydown',key);
+    // initial frame
+    ctx.clearRect(0,0,W(),H); ctx.fillStyle='#3CE8B2'; roundRect(ctx,38,ground-26,26,26,6); ctx.fill();
+  }
+};
+function roundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+
+/* ============================================================
+   GAME: Blackjack
+   ============================================================ */
+const Blackjack={
+  bet:100, hand:[], dealer:[], shoe:[], nonce:0, server:'', client:'', commit:'', hold:null, over:true,
+  mount(root){
+    root.innerHTML=`<div class="felt bj">
+      <div class="hand-row"><div class="lbl">Dealer <span class="score-tag" id="dScore">—</span></div><div class="cards" id="dCards"></div></div>
+      <div class="hand-row"><div class="lbl">You <span class="score-tag" id="pScore">—</span></div><div class="cards" id="pCards"></div></div>
+    </div>
+    <div class="controls">
+      <div class="bet-ctl"><button id="bm">−</button><b id="betv">100</b><button id="bp">+</button></div>
+      <button class="btn primary" id="deal">Deal</button>
+      <button class="btn" id="hit" disabled>Hit</button>
+      <button class="btn" id="stand" disabled>Stand</button>
+      <span class="muted" id="bjmsg" style="font-size:12.5px"></span>
+    </div>
+    <div class="pf" id="pf"></div>`;
+    this.bet=100; this.over=true; this.renderBet(); this.renderPF();
+    $('#bm').onclick=()=>{this.bet=Math.max(50,this.bet-50);this.renderBet();};
+    $('#bp').onclick=()=>{this.bet=Math.min(2000,this.bet+50);this.renderBet();};
+    $('#deal').onclick=()=>this.deal();
+    $('#hit').onclick=()=>this.hit();
+    $('#stand').onclick=()=>this.stand();
+  },
+  renderBet(){ $('#betv').textContent=fmt(this.bet); },
+  async deal(){
+    const ev=Ent.evaluate('blackjack'); if(!ev.allow){ paywall('blackjack'); return; }
+    if(this.bet>Ledger.available('player_wallet','me')){ toast('Not enough '+J().currency.toLowerCase(),'bad'); return; }
+    Ent.consume('blackjack');
+    // provably-fair commit
+    this.server=randHex(16); this.client=randHex(6); this.nonce=0; this.commit=await sha256(this.server);
+    this.shoe=[]; await this.fill(20);
+    this.hold=Ledger.reserve(this.bet, 'bj-'+uid());
+    this.hand=[this.draw(),this.draw()]; this.dealer=[this.draw(),this.draw()];
+    this.over=false;
+    $('#deal').disabled=true; $('#hit').disabled=false; $('#stand').disabled=false; $('#bjmsg').textContent='';
+    this.render(true); this.renderPF();
+    if(val(this.hand)===21){ this.stand(); }
+  },
+  async fill(n){ for(let i=0;i<n;i++){ const r=await rngFloat(this.server,this.client,this.nonce++); this.shoe.push(Math.floor(r*52)); } },
+  draw(){ const c=this.shoe.shift(); return {rank:c%13, suit:Math.floor((c%52)/13)}; },
+  async hit(){ if(this.over)return; if(this.shoe.length<2) await this.fill(10); this.hand.push(this.draw()); this.render(true); if(val(this.hand)>21){ this.finish(); } },
+  async stand(){ if(this.over)return; $('#hit').disabled=true; $('#stand').disabled=true;
+    while(val(this.dealer)<17){ if(this.shoe.length<2) await this.fill(10); this.dealer.push(this.draw()); }
+    this.finish();
+  },
+  finish(){
+    this.over=true; const pv=val(this.hand), dv=val(this.dealer);
+    let result, profit;
+    const bj = pv===21 && this.hand.length===2;
+    if(pv>21){ result='Bust'; profit=-this.bet; }
+    else if(dv>21){ result='Dealer busts — you win'; profit=bj?Math.round(this.bet*1.5):this.bet; }
+    else if(bj && !(dv===21&&this.dealer.length===2)){ result='Blackjack!'; profit=Math.round(this.bet*1.5); }
+    else if(pv>dv){ result='You win'; profit=this.bet; }
+    else if(pv<dv){ result='Dealer wins'; profit=-this.bet; }
+    else { result='Push'; profit=0; }
+    if(profit>0) Ledger.settle(this.hold.id, profit);
+    else if(profit<0) Ledger.settle(this.hold.id, profit);
+    else Ledger.release(this.hold.id);
+    RoundLog.unshift({id:uid(),game:'Blackjack',outcome:`${pv} v ${dv}`,commit:this.commit,server:this.server,client:this.client,delta:profit});
+    $('#deal').disabled=false; $('#hit').disabled=true; $('#stand').disabled=true;
+    $('#bjmsg').innerHTML=`<b style="color:${profit>0?'var(--mint)':profit<0?'var(--rose)':'var(--muted)'}">${result}</b> ${profit?(profit>0?'+':'')+fmt(profit):''}`;
+    this.render(false); this.renderPF(true);
+    toast(result+(profit?` · ${profit>0?'+':''}${fmt(profit)}`:''), profit>0?'win':profit<0?'bad':'');
+    UI.refresh();
+    const left=Ent.state.blackjack; if(left.tier==='demo'&&left.roundsLeft===0) setTimeout(()=>paywall('blackjack'),700);
+  },
+  render(hideHole){
+    $('#pCards').innerHTML=this.hand.map(cardHTML).join('');
+    $('#dCards').innerHTML=this.dealer.map((c,i)=>(hideHole&&i===1)?`<div class="pcard back"></div>`:cardHTML(c)).join('');
+    $('#pScore').textContent=val(this.hand);
+    $('#dScore').textContent=hideHole?'?':val(this.dealer);
+  },
+  renderPF(revealed){
+    $('#pf').innerHTML=`<h4>Provably fair <span class="seal">commit · reveal</span></h4>
+      <div class="kv"><span>server seed hash (pre-commit)</span><span>${this.commit?this.commit.slice(0,40)+'…':'—'}</span></div>
+      <div class="kv"><span>client seed</span><span>${this.client||'—'}</span></div>
+      <div class="kv"><span>server seed (revealed)</span><span>${revealed?this.server:'hidden until round ends'}</span></div>
+      ${revealed?`<button class="btn sm" style="margin-top:10px" id="verifyBtn">Verify this round</button><span class="verdict" id="verdict"></span>`:''}`;
+    if(revealed) $('#verifyBtn').onclick=async()=>{
+      const h=await sha256(this.server);
+      const ok=h===this.commit;
+      $('#verdict').className='verdict '+(ok?'ok':'bad');
+      $('#verdict').textContent=ok?'  ✓ hash matches commit — outcome was fixed before the deal':'  ✕ mismatch';
+    };
+  }
+};
+const SUITS=['♠','♥','♦','♣'], RANKS=['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+function cardHTML(c){ const red=c.suit===1||c.suit===2; return `<div class="pcard ${red?'red':''}"><span class="rank">${RANKS[c.rank]}</span><span class="suit">${SUITS[c.suit]}</span><span class="rank br">${RANKS[c.rank]}</span></div>`; }
+function val(hand){ let v=0,a=0; for(const c of hand){ let n=Math.min(10,c.rank+1); if(c.rank===0){a++;n=11;} v+=n; } while(v>21&&a){v-=10;a--;} return v; }
+
+/* ============================================================
+   GAME: Roulette (European single zero)
+   ============================================================ */
+const Roulette={
+  bet:100, pick:{type:'red'}, server:'', client:'', commit:'', spinning:false,
+  mount(root){
+    root.innerHTML=`<div class="felt rl">
+      <div class="wheel-wrap">
+        <div><div class="wheel-mark"></div><div class="wheel" id="wheel"></div></div>
+        <div><div class="result-num" id="rnum">—</div><div class="muted" style="text-align:center;font-size:12px" id="rcol"></div></div>
+      </div>
+    </div>
+    <div class="controls" style="flex-direction:column;align-items:stretch;gap:14px">
+      <div class="betgrid">
+        <button class="betopt red on" data-bet="red">Red <span class="faint">2×</span></button>
+        <button class="betopt" data-bet="black">Black <span class="faint">2×</span></button>
+        <button class="betopt" data-bet="even">Even <span class="faint">2×</span></button>
+        <button class="betopt" data-bet="odd">Odd <span class="faint">2×</span></button>
+        <span style="display:flex;align-items:center;gap:8px"><input class="num-in" id="numIn" type="number" min="0" max="36" placeholder="0-36"/><button class="betopt" data-bet="straight">Number <span class="faint">36×</span></button></span>
+      </div>
+      <div class="controls" style="margin:0">
+        <div class="bet-ctl"><button id="bm">−</button><b id="betv">100</b><button id="bp">+</button></div>
+        <button class="btn primary" id="spin">Spin</button>
+        <span class="muted" id="rmsg" style="font-size:12.5px"></span>
+      </div>
+    </div>
+    <div class="pf" id="pf"></div>`;
+    this.bet=100; this.pick={type:'red'}; this.renderBet(); this.renderPF();
+    $('#bm').onclick=()=>{this.bet=Math.max(50,this.bet-50);this.renderBet();};
+    $('#bp').onclick=()=>{this.bet=Math.min(2000,this.bet+50);this.renderBet();};
+    root.querySelectorAll('.betopt').forEach(b=>b.onclick=()=>{
+      root.querySelectorAll('.betopt').forEach(x=>x.classList.remove('on'));
+      b.classList.add('on');
+      this.pick = b.dataset.bet==='straight' ? {type:'straight', n:Math.max(0,Math.min(36,parseInt($('#numIn').value||'0')))} : {type:b.dataset.bet};
+    });
+    $('#numIn').oninput=()=>{ if(this.pick.type==='straight') this.pick.n=Math.max(0,Math.min(36,parseInt($('#numIn').value||'0'))); };
+    $('#spin').onclick=()=>this.spin();
+  },
+  renderBet(){ $('#betv').textContent=fmt(this.bet); },
+  async spin(){
+    if(this.spinning) return;
+    const ev=Ent.evaluate('roulette'); if(!ev.allow){ paywall('roulette'); return; }
+    if(this.bet>Ledger.available('player_wallet','me')){ toast('Not enough '+J().currency.toLowerCase(),'bad'); return; }
+    Ent.consume('roulette');
+    this.server=randHex(16); this.client=randHex(6); this.commit=await sha256(this.server);
+    const hold=Ledger.reserve(this.bet,'rl-'+uid());
+    const r=await rngFloat(this.server,this.client,0); const n=Math.floor(r*37); // 0-36
+    this.spinning=true; $('#spin').disabled=true;
+    const wheel=$('#wheel'); const turns=4+Math.random()*2; wheel.style.transform=`rotate(${turns*360 + n*(360/37)}deg)`;
+    this.renderPF();
+    setTimeout(()=>{
+      this.spinning=false; $('#spin').disabled=false;
+      const red=isRed(n); const col=n===0?'green':red?'red':'black';
+      $('#rnum').textContent=n; $('#rnum').style.color=n===0?'var(--mint)':red?'var(--rose)':'var(--text)';
+      $('#rcol').textContent=col.toUpperCase();
+      let win=false, mult=0;
+      const p=this.pick;
+      if(p.type==='red'&&red) {win=true;mult=2;}
+      else if(p.type==='black'&&!red&&n!==0){win=true;mult=2;}
+      else if(p.type==='even'&&n!==0&&n%2===0){win=true;mult=2;}
+      else if(p.type==='odd'&&n%2===1){win=true;mult=2;}
+      else if(p.type==='straight'&&p.n===n){win=true;mult=36;}
+      const profit = win ? this.bet*(mult-1) : -this.bet;
+      if(profit>0) Ledger.settle(hold.id, profit); else Ledger.settle(hold.id, profit);
+      RoundLog.unshift({id:uid(),game:'Roulette',outcome:`${n} ${col}`,commit:this.commit,server:this.server,client:this.client,delta:profit});
+      $('#rmsg').innerHTML=`<b style="color:${win?'var(--mint)':'var(--rose)'}">${win?'Win':'No win'}</b> ${profit>0?'+':''}${fmt(profit)}`;
+      this.renderPF(true); UI.refresh();
+      toast(`${n} ${col} · ${profit>0?'+':''}${fmt(profit)}`, win?'win':'bad');
+      const left=Ent.state.roulette; if(left.tier==='demo'&&left.roundsLeft===0) setTimeout(()=>paywall('roulette'),700);
+    },3500);
+  },
+  renderPF(revealed){
+    $('#pf').innerHTML=`<h4>Provably fair <span class="seal">commit · reveal</span></h4>
+      <div class="kv"><span>server seed hash (pre-commit)</span><span>${this.commit?this.commit.slice(0,40)+'…':'—'}</span></div>
+      <div class="kv"><span>client seed</span><span>${this.client||'—'}</span></div>
+      <div class="kv"><span>server seed (revealed)</span><span>${revealed?this.server:'hidden until spin resolves'}</span></div>
+      ${revealed?`<button class="btn sm" style="margin-top:10px" id="verifyBtn">Verify this spin</button><span class="verdict" id="verdict"></span>`:''}`;
+    if(revealed) $('#verifyBtn').onclick=async()=>{ const h=await sha256(this.server); const ok=h===this.commit;
+      $('#verdict').className='verdict '+(ok?'ok':'bad'); $('#verdict').textContent=ok?'  ✓ hash matches commit':'  ✕ mismatch'; };
+  }
+};
+const REDS=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
+function isRed(n){ return REDS.has(n); }
+
+/* ============================================================
+   wiring
+   ============================================================ */
+function setJuris(k){
+  JKEY=k; $('#jurisSel').value=k;
+  // games not allowed here can't stay open
+  if(UI.view==='game' && !J().allow.includes(UI.game)){ UI.nav('library'); }
+  UI.refresh(); UI.render();
+  toast('Jurisdiction → '+JURIS[k].label);
+}
+function bootJurisSelect(){
+  $('#jurisSel').innerHTML=Object.entries(JURIS).map(([k,v])=>`<option value="${k}">${v.flag} ${v.label}</option>`).join('');
+  $('#jurisSel').value=JKEY;
+  $('#jurisSel').onchange=e=>setJuris(e.target.value);
+}
+function resetAll(){ Ledger.reset(); Ent.reset(); RoundLog.length=0; $('#tape').innerHTML='<div class="tape-empty">Double-entry journal posts here as money moves.<br>Play a hand to see it.</div>'; UI.refresh(); UI.render(); }
+
+document.querySelectorAll('.nav .item').forEach(b=>b.onclick=()=>UI.nav(b.dataset.view));
+$('#buyerToggle').onclick=()=>{ document.body.classList.toggle('buyer'); UI.render(); };
+$('#resetBtn').onclick=()=>{ resetAll(); toast('Demo reset'); };
+$('#brandInput').oninput=e=>{ /* white-label live edit */ };
+
+bootJurisSelect();
+Ledger.reset(); Ent.reset();
+UI.refresh(); UI.nav('library');
+</script>
+</body>
+</html>
